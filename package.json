@@ -1,0 +1,9 @@
+{
+  "name": "nox-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOX.AI — Arquipélago de Crônicas em Pixel Art com IA, créditos e logs.ai",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
