@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOX.AI — Arquipélago de Crônicas</title>
+  <style>
+    :root {
+      --theme-primary: #f59e0b;
+      --theme-secondary: #0b192c;
+      --theme-accent: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      background: #061422;
+      color: #f8fafc;
+    }
+
+    .nox-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #123857 0%, #071929 72%, #040e18 100%);
+    }
+
+    /* Tela cheia do arquipélago animado */
+    .archipelago-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+      transition: filter 0.35s ease, transform 0.45s ease;
+    }
+
+    .nox-shell.preview-mode .archipelago-canvas {
+      filter: brightness(0.6) contrast(1.05);
+      transform: scale(1.015);
+    }
+
+    .nox-shell.inside-mode .archipelago-canvas {
+      filter: brightness(0.32) saturate(0.75);
+      transform: scale(1.045);
+    }
+
+    /* Cabeçalho com logo renovada, tipografia elegante e nuvenzinha passando embaixo */
+    .nox-header {
+      position: relative;
+      z-index: 10;
+      padding: 12px 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(4, 10, 18, 0.92) 0%, rgba(4, 10, 18, 0.45) 72%, rgba(4, 10, 18, 0) 100%);
+      pointer-events: none;
+    }
+
+    .logo-lockup {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      padding: 4px 14px 12px 6px;
+      overflow: hidden;
+    }
+
+    .cloud-drift {
+      position: absolute;
+      left: -92px;
+      bottom: 1px;
+      width: 92px;
+      height: 22px;
+      z-index: 1;
+      opacity: 0.86;
+      image-rendering: pixelated;
+      animation: cloudSlide 11s linear infinite;
+    }
+
+    @keyframes cloudSlide {
+      0% { transform: translateX(-20px); }
+      50% { transform: translateX(170px); }
+      100% { transform: translateX(360px); }
+    }
+
+    .nox-wordmark {
+      position: relative;
+      z-index: 2;
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+      font-size: clamp(2.35rem, 8.6vw, 4.8rem);
+      line-height: 0.92;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 34%, #f59e0b 74%, #78350f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 0 #181008) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.92));
+    }
+
+    .nox-subtitle {
+      position: relative;
+      z-index: 2;
+      margin-top: 5px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(0.78rem, 2.35vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fef3c7;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    }
+
+    .hud-cluster {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-card {
+      background: rgba(8, 14, 26, 0.92);
+      border: 2px solid #d97706;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.82);
+      padding: 6px 11px;
+      min-width: 84px;
+    }
+
+    .hud-card span {
+      display: block;
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #cbd5e1;
+    }
+
+    .hud-card strong {
+      font-size: 0.95rem;
+      color: #fde047;
+    }
+
+    /* Marcadores das ilhas no arquipélago */
+    #islands-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .island-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      background: rgba(8, 14, 26, 0.92);
+      color: #fefce8;
+      border: 2px solid #f59e0b;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85);
+      font-family: Georgia, serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.2s ease, opacity 0.25s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .island-pin:hover {
+      opacity: 1 !important;
+      transform: translate(-50%, -56%) scale(1.06);
+      border-color: var(--theme-primary);
+    }
+
+    .nox-shell.preview-mode .island-pin:not(.selected) {
+      opacity: 0.26;
+    }
+
+    .island-pin.selected {
+      opacity: 1 !important;
+      background: var(--theme-primary);
+      color: #050c16;
+      border-color: #ffffff;
+      transform: translate(-50%, -58%) scale(1.1);
+    }
+
+    .pin-gem {
+      width: 8px;
+      height: 8px;
+      background: #fb7185;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .island-pin.selected .pin-gem {
+      background: #050c16;
+    }
+
+    /* Personagem animado na prévia sobre a ilha */
+    .preview-actor {
+      position: absolute;
+      z-index: 8;
+      width: 108px;
+      height: 108px;
+      transform: translate(-50%, -96%);
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.92));
+      transition: left 0.45s steps(12), top 0.45s steps(12), opacity 0.2s ease;
+    }
+
+    .preview-actor.visible {
+      opacity: 1;
+      animation: actorBounce 0.55s steps(2) infinite;
+    }
+
+    @keyframes actorBounce {
+      0% { transform: translate(-50%, -96%) translateY(0); }
+      50% { transform: translate(-50%, -96%) translateY(-4px); }
+      100% { transform: translate(-50%, -96%) translateY(0); }
+    }
+
+    /* Faixa inferior na tela do mapa */
+    .bottom-dock {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 12;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(7, 12, 22, 0.95);
+      border: 2px solid #d97706;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.88);
+    }
+
+    .dock-caption {
+      font-size: 0.78rem;
+      color: #f1f5f9;
+    }
+
+    .dock-caption strong {
+      color: #fde047;
+    }
+
+    .action-btn {
+      padding: 8px 14px;
+      background: var(--theme-primary);
+      color: #050c16;
+      border: 2px solid #fef08a;
+      box-shadow: 3px 3px 0 #04070e;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .ghost-btn {
+      padding: 7px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 2px solid rgba(253, 224, 71, 0.45);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* Painel ao entrar na ilha */
+    .island-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px;
+      background: rgba(4, 9, 16, 0.46);
+    }
+
+    .island-modal.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      max-height: 84dvh;
+      overflow-y: auto;
+      background: rgba(7, 12, 22, 0.97);
+      border: 2px solid var(--theme-primary);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.92), 6px 6px 0 #04070e;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(253, 224, 71, 0.22);
+      padding-bottom: 8px;
+    }
+
+    .sheet-island-title {
+      font-family: Georgia, serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .char-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+      background: rgba(4, 8, 15, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .char-pill {
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #e2e8f0;
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .char-pill.active {
+      background: var(--theme-primary);
+      color: #050c16;
+      border-color: #ffffff;
+    }
+
+    .char-stage {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .char-portrait {
+      width: 118px;
+      height: 118px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.58));
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .char-portrait canvas,
+    .preview-actor canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .char-heading {
+      font-family: Georgia, serif;
+      font-size: 1.26rem;
+      color: var(--theme-accent);
+    }
+
+    .char-submeta {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .char-story {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.38;
+    }
+
+    .tab-switch {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #94a3b8;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #fde047;
+      color: #060e19;
+      border-color: #ffffff;
+    }
+
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    .dialogue-log {
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px;
+      background: rgba(4, 8, 15, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .line-item {
+      padding: 6px 8px;
+      line-height: 1.35;
+    }
+
+    .line-user {
+      background: rgba(56, 189, 248, 0.18);
+      border-left: 3px solid #38bdf8;
+    }
+
+    .line-npc {
+      background: rgba(255, 255, 255, 0.07);
+      border-left: 3px solid var(--theme-primary);
+    }
+
+    .line-note {
+      color: #94a3b8;
+      font-size: 0.72rem;
+    }
+
+    .dialogue-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dialogue-form input {
+      flex: 1;
+      padding: 8px 10px;
+      background: rgba(4, 8, 15, 0.92);
+      color: #f8fafc;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      font-family: inherit;
+      font-size: 0.78rem;
+    }
+
+    .deck-tree {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .deck-tree {
+        grid-template-columns: 1fr;
+      }
+      .char-stage {
+        grid-template-columns: 96px 1fr;
+      }
+      .char-portrait {
+        width: 96px;
+        height: 96px;
+      }
+    }
+
+    .deck-node {
+      padding: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .deck-node strong {
+      display: block;
+      font-size: 0.76rem;
+      color: #fde047;
+    }
+
+    .deck-node small {
+      font-size: 0.66rem;
+      color: #cbd5e1;
+    }
+
+    .arena-feed {
+      padding: 8px;
+      background: rgba(4, 8, 15, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.76rem;
+      line-height: 1.35;
+    }
+
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="nox-shell" id="nox-shell">
+    <canvas id="archipelago-canvas" class="archipelago-canvas" width="320" height="240"></canvas>
+
+    <header class="nox-header">
+      <div class="logo-lockup">
+        <canvas id="cloud-canvas" class="cloud-drift" width="92" height="22" aria-hidden="true"></canvas>
+        <h1 class="nox-wordmark">NOX.AI</h1>
+        <p class="nox-subtitle">Um arquipélago vivo de crônicas — cada ilha guarda um encontro, uma história e uma voz.</p>
+      </div>
+
+      <div class="hud-cluster">
+        <div class="hud-card">
+          <span>Créditos</span>
+          <strong id="credits-out">0</strong>
+        </div>
+        <div class="hud-card">
+          <span>logs.ai</span>
+          <strong id="logs-out">0 reg.</strong>
+        </div>
+      </div>
+    </header>
+
+    <div id="islands-layer"></div>
+
+    <div class="preview-actor" id="preview-actor" aria-hidden="true">
+      <canvas id="preview-canvas" width="48" height="48"></canvas>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="dock-caption" id="dock-caption">
+        Escolha uma <strong>ilha</strong> no arquipélago para pré-visualizar; clique de novo ou aperte <strong>Entrar no Mundo</strong>.
+      </div>
+      <button type="button" class="action-btn" id="enter-btn" disabled>Entrar no Mundo</button>
+    </div>
+
+    <section class="island-modal" id="island-modal" aria-hidden="true">
+      <div class="modal-sheet">
+        <div class="sheet-top">
+          <span class="sheet-island-title" id="sheet-island-title">Ilha Selecionada</span>
+          <button type="button" class="ghost-btn" id="return-map-btn">Voltar ao Arquipélago</button>
+        </div>
+
+        <div class="char-bar" id="char-bar"></div>
+
+        <div class="char-stage">
+          <div class="char-portrait">
+            <canvas id="stage-canvas" width="48" height="48"></canvas>
+          </div>
+          <div>
+            <div class="char-submeta" id="char-submeta">DOMÍNIO · <span id="char-mood">ATENTO</span></div>
+            <h2 class="char-heading" id="char-heading">Gojo</h2>
+            <p class="char-story" id="char-story"></p>
+          </div>
+        </div>
+
+        <div class="tab-switch">
+          <button type="button" class="tab-btn active" data-tab="view-chat">Conversa</button>
+          <button type="button" class="tab-btn" data-tab="view-games">Árvore de Jogos</button>
+        </div>
+
+        <div class="tab-view active" id="view-chat">
+          <div class="dialogue-log" id="dialogue-log">
+            <div class="line-item line-note">
+              Cada personagem escolhe seu próprio tom. Sofrimento real ativa acolhimento humano; conquistas ganham presença de verdade.
+            </div>
+          </div>
+          <form class="dialogue-form" id="dialogue-form">
+            <input type="text" id="dialogue-input" placeholder="Fale com o personagem..." autocomplete="off" />
+            <button type="submit" class="action-btn">Enviar</button>
+          </form>
+        </div>
+
+        <div class="tab-view" id="view-games">
+          <div class="deck-tree">
+            <button type="button" class="deck-node" data-game="duelo-cartas" data-reward="15">
+              <strong>Duelo de Cartas</strong>
+              <small>Vitória: +15 créditos · Derrota: cobrança sem filtro</small>
+            </button>
+            <button type="button" class="deck-node" data-game="blefe-alto" data-reward="25">
+              <strong>Blefe de Alta Aposta</strong>
+              <small>Vitória: +25 créditos · Pressão na mesa</small>
+            </button>
+            <button type="button" class="deck-node" data-game="mesa-mestre" data-reward="40">
+              <strong>Mesa do Mestre</strong>
+              <small>Vitória: +40 créditos · Leitura fria</small>
+            </button>
+          </div>
+          <div class="arena-feed" id="arena-feed">
+            Escolha um ramo de cartas para disputar uma rodada.
+          </div>
+        </div>
+
+        <div class="sheet-foot">
+          <span id="logs-foot">logs.ai conectado ao histórico local.</span>
+          <button type="button" class="ghost-btn" id="export-btn">Exportar logs.ai</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const cast = {
+        gojo: {
+          id: 'gojo',
+          name: 'Gojo',
+          role: 'Domínio & Deboche',
+          story: 'Na Ilha Glacial de Vespera, observa tudo por trás da máscara escura com cabelo branco espetado sem franja e liberdade total de resposta.',
+          palette: { primary: '#38bdf8', secondary: '#0b192c', accent: '#bae6fd' },
+          moods: { idle: 'sorriso-debochado', care: 'acolhimento', taunt: 'provocação' },
+          arch: 'gojo'
+        },
+        sukuna: {
+          id: 'sukuna',
+          name: 'Sukuna',
+          role: 'Pressão & Domínio Absoluto',
+          story: 'Nas Ilhas Vulcânicas de Ignis, impõe respeito com postura firme, cabelo rosado espetado e presença direta sem rodeios.',
+          palette: { primary: '#e11d48', secondary: '#1c0911', accent: '#fda4af' },
+          moods: { idle: 'imponente', care: 'acolhimento', taunt: 'desprezo' },
+          arch: 'sukuna'
+        },
+        'pica-pau': {
+          id: 'pica-pau',
+          name: 'Pica-Pau',
+          role: 'Caos & Truques Rápidos',
+          story: 'No Arquipélago Silvestre de Veridia, agita cada trilha com topete vermelho alto jogado pra trás, reflexos rápidos e surpresas.',
+          palette: { primary: '#ef4444', secondary: '#132247', accent: '#fde047' },
+          moods: { idle: 'aprontando', care: 'acolhimento', taunt: 'risada' },
+          arch: 'pica-pau'
+        }
+      };
+
+      const castList = Object.values(cast);
+
+      // Cada ilha é uma massa de terra própria no arquipélago, com identidade visual e rota marítima
+      const islands = [
+        {
+          id: 'isle-vespera',
+          label: 'Ilha Glacial · Vespera',
+          x: 24,
+          y: 33,
+          charId: 'gojo',
+          kind: 'ice',
+          cx: 76,
+          cy: 78
+        },
+        {
+          id: 'isle-ignis',
+          label: 'Ilha Vulcânica · Ignis',
+          x: 76,
+          y: 33,
+          charId: 'sukuna',
+          kind: 'volcano',
+          cx: 244,
+          cy: 78
+        },
+        {
+          id: 'isle-veridia',
+          label: 'Ilha do Bosque · Veridia',
+          x: 52,
+          y: 67,
+          charId: 'pica-pau',
+          kind: 'forest',
+          cx: 166,
+          cy: 160
+        }
+      ];
+
+      // Flocos/luzes natalinas sutis animadas no arquipélago
+      const snowFlakes = Array.from({ length: 24 }, (_, i) => ({
+        x: (i * 37) % 320,
+        y: (i * 23) % 240,
+        speed: 0.35 + (i % 3) * 0.18,
+        drift: (i % 2 === 0 ? 1 : -1) * 0.25
+      }));
+
+      const state = {
+        previewId: null,
+        activeIslandId: 'isle-vespera',
+        activeCharId: 'gojo',
+        mood: 'idle',
+        tick: 0,
+        credits: 0,
+        logs: []
+      };
+
+      const chatMemory = [];
+
+      const ui = {
+        shell: document.getElementById('nox-shell'),
+        mapCanvas: document.getElementById('archipelago-canvas'),
+        cloudCanvas: document.getElementById('cloud-canvas'),
+        islandsLayer: document.getElementById('islands-layer'),
+        previewActor: document.getElementById('preview-actor'),
+        previewCanvas: document.getElementById('preview-canvas'),
+        stageCanvas: document.getElementById('stage-canvas'),
+        dockCaption: document.getElementById('dock-caption'),
+        enterBtn: document.getElementById('enter-btn'),
+        modal: document.getElementById('island-modal'),
+        returnBtn: document.getElementById('return-map-btn'),
+        sheetTitle: document.getElementById('sheet-island-title'),
+        charBar: document.getElementById('char-bar'),
+        charHeading: document.getElementById('char-heading'),
+        charSubmeta: document.getElementById('char-submeta'),
+        charMood: document.getElementById('char-mood'),
+        charStory: document.getElementById('char-story'),
+        creditsOut: document.getElementById('credits-out'),
+        logsOut: document.getElementById('logs-out'),
+        logsFoot: document.getElementById('logs-foot'),
+        exportBtn: document.getElementById('export-btn'),
+        dialogueLog: document.getElementById('dialogue-log'),
+        dialogueForm: document.getElementById('dialogue-form'),
+        dialogueInput: document.getElementById('dialogue-input'),
+        arenaFeed: document.getElementById('arena-feed')
+      };
+
+      function refreshHud() {
+        ui.creditsOut.textContent = state.credits;
+        ui.logsOut.textContent = `${state.logs.length} reg.`;
+        ui.logsFoot.textContent = `logs.ai: ${state.logs.length} registros salvos.`;
+        try {
+          localStorage.setItem('nox_ai_xmas_v1', JSON.stringify({
+            credits: state.credits,
+            logs: state.logs
+          }));
+        } catch (_) {}
+      }
+
+      function pushLog(type, data = {}) {
+        state.logs.push({
+          id: `nox_${Date.now()}_${state.logs.length + 1}`,
+          at: new Date().toISOString(),
+          type,
+          islandId: state.activeIslandId,
+          charId: state.activeCharId,
+          ...data
+        });
+        refreshHud();
+      }
+
+      try {
+        const stored = JSON.parse(localStorage.getItem('nox_ai_xmas_v1') || 'null');
+        if (stored) {
+          if (typeof stored.credits === 'number') state.credits = stored.credits;
+          if (Array.isArray(stored.logs)) state.logs = stored.logs;
+        }
+      } catch (_) {}
+      refreshHud();
+
+      function paintCloud() {
+        const ctx = ui.cloudCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, ui.cloudCanvas.width, ui.cloudCanvas.height);
+        const rect = (x, y, w, h, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, w, h);
+        };
+        rect(10, 11, 72, 7, '#cbd5e1');
+        rect(18, 6, 54, 6, '#e2e8f0');
+        rect(31, 3, 28, 4, '#f8fafc');
+        rect(12, 16, 68, 3, '#94a3b8');
+      }
+
+      // Desenha várias ilhas separadas num arquipélago animado (320x240)
+      function paintArchipelago(frame = 0) {
+        const ctx = ui.mapCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const w = ui.mapCanvas.width;
+        const h = ui.mapCanvas.height;
+
+        const px = (x, y, rw, rh, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(rw), Math.ceil(rh));
+        };
+
+        const tide = Math.floor(Math.sin(frame * 0.14) * 3);
+        const bob = Math.floor(Math.cos(frame * 0.18) * 2);
+        const ember = Math.floor(Math.sin(frame * 0.28) * 2);
+
+        // Oceano profundo com faixas e brilhos animados
+        px(0, 0, w, h, '#071b2d');
+        for (let y = 0; y < h; y += 5) {
+          const shift = ((y / 5) % 2 === 0 ? 1 : -1) * tide;
+          px(0, y, w, 2, (y / 5) % 2 === 0 ? '#0b2740' : '#061523');
+          if ((y / 5) % 3 === 0) {
+            px(20 + shift, y + 1, 12, 1, frame % 10 < 5 ? '#7dd3fc' : '#38bdf8');
+            px(274 - shift, y + 1, 14, 1, frame % 10 < 5 ? '#fde68a' : '#38bdf8');
+          }
+        }
+
+        // Rotas marítimas pontilhadas ligando as ilhas
+        const drawSeaPath = (x1, y1, x2, y2, offset) => {
+          const steps = 18;
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const x = x1 + (x2 - x1) * t;
+            const y = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * -10;
+            if ((i + offset) % 2 === 0) {
+              px(x, y, 3, 2, '#fde68a');
+            }
+          }
+        };
+        drawSeaPath(106, 82, 214, 82, Math.floor(frame / 4));
+        drawSeaPath(86, 98, 146, 152, Math.floor(frame / 4));
+        drawSeaPath(234, 98, 186, 152, Math.floor(frame / 4));
+
+        // ILHA 1 (Noroeste): Ilha Glacial de Vespera
+        px(36, 52, 82, 54, '#155e75');
+        px(41, 56, 72, 46, '#e2e8f0');
+        px(45, 60, 64, 38, '#bae6fd');
+        px(45, 60, 64, 6, '#ffffff');
+        // Picos nevados da ilha glacial
+        [[64, 88, 20], [88, 90, 24]].forEach(([mx, my, mh]) => {
+          for (let i = 0; i < mh; i++) {
+            const sp = Math.floor((i / mh) * 12);
+            px(mx - sp, my - mh + i, sp, 1, '#ffffff');
+            px(mx, my - mh + i, sp + 1, 1, '#64748b');
+          }
+        });
+        // Pinheiro gelado com luzes natalinas
+        px(52, 92, 6, 8, '#166534');
+        px(54, 90, 2, 2, '#4ade80');
+        px(53, 94, 1, 1, frame % 8 < 4 ? '#f43f5e' : '#facc15');
+        px(56, 96, 1, 1, frame % 8 >= 4 ? '#38bdf8' : '#fb7185');
+
+        // ILHA 2 (Nordeste): Ilha Vulcânica de Ignis
+        px(202, 52, 82, 54, '#7c2d12');
+        px(207, 56, 72, 46, '#44403c');
+        px(211, 60, 64, 38, '#9a3412');
+        for (let i = 0; i < 28; i++) {
+          const sp = 5 + Math.floor((i / 28) * 15);
+          px(244 - sp, 64 + i, sp, 1, '#57534e');
+          px(244, 64 + i, sp + 1, 1, '#1c1917');
+        }
+        px(242, 61 + ember, 5, 3, '#fef08a');
+        px(243, 64 + ember, 3, 9, '#f97316');
+        px(241, 73 + ember, 2, 7, '#ef4444');
+
+        // ILHA 3 (Sul): Ilha do Bosque de Veridia
+        px(124, 134, 86, 54, '#0e7490');
+        px(129, 138, 76, 46, '#eab308');
+        px(133, 142, 68, 38, '#15803d');
+        px(133, 142, 68, 6, '#22c55e');
+        // Bosque em camadas + torre/cabana + árvore festiva
+        [[146, 156], [160, 160], [176, 155], [190, 160], [154, 172], [182, 172]].forEach(([tx, ty]) => {
+          px(tx - 4, ty - 4, 8, 6, '#14532d');
+          px(tx - 2, ty - 6, 4, 2, '#4ade80');
+          px(tx - 1, ty + 2, 2, 2, '#78350f');
+        });
+        px(166, 168, 8, 7, '#92400e');
+        px(165, 165, 10, 3, '#dc2626');
+        px(169, 171, 2, 4, '#fef08a');
+
+        // Ilhotas menores de apoio
+        px(22, 168, 20, 11, '#0e7490');
+        px(25, 170, 14, 7, '#65a30d');
+        px(278, 164, 22, 12, '#0e7490');
+        px(281, 166, 16, 8, '#16a34a');
+
+        // Barco navegando no canal
+        const boatX = 152 + tide * 2;
+        const boatY = 114 + bob;
+        px(boatX, boatY, 16, 4, '#78350f');
+        px(boatX + 3, boatY + 4, 10, 2, '#451a03');
+        px(boatX + 7, boatY - 12, 2, 12, '#f8fafc');
+        px(boatX + 9, boatY - 10, 6, 7, '#fef3c7');
+
+        // Flocos/brilhos suaves caindo pela cena
+        snowFlakes.forEach((f) => {
+          f.y += f.speed;
+          f.x += f.drift;
+          if (f.y > h) {
+            f.y = 0;
+            f.x = (f.x + 41) % w;
+          }
+          if (f.x < 0) f.x = w;
+          if (f.x > w) f.x = 0;
+          px(f.x, f.y, 2, 2, '#f8fafc');
+        });
+      }
+
+      // Sprites pixelados 48x48 dos personagens
+      function paintSprite(canvas, charId, mood = 'idle') {
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const char = cast[charId] || cast.gojo;
+        const p = (x, y, w, h, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));
+        };
+
+        if (char.arch === 'gojo') {
+          p(14, 43, 20, 3, 'rgba(0, 0, 0, 0.55)');
+          p(10, 8, 28, 32, 'rgba(56, 189, 248, 0.12)');
+          p(18, 31, 5, 11, '#0f172a');
+          p(25, 31, 5, 11, '#0f172a');
+          p(19, 32, 2, 9, '#1e293b');
+          p(26, 32, 2, 9, '#1e293b');
+          p(17, 41, 6, 3, '#020617');
+          p(25, 41, 6, 3, '#020617');
+
+          p(15, 19, 18, 13, '#0f172a');
+          p(16, 20, 4, 11, '#1e293b');
+          p(28, 20, 4, 11, '#1e293b');
+          p(23, 19, 2, 13, '#475569');
+          p(18, 15, 12, 5, '#090d16');
+          p(19, 16, 10, 2, char.palette.primary);
+          p(12, 20, 3, 10, '#0f172a');
+          p(33, 20, 3, 10, '#0f172a');
+          p(12, 30, 3, 3, '#ffedd5');
+          p(33, 30, 3, 3, '#ffedd5');
+
+          // Rosto apenas com máscara escura (sem franja e sem olho sobreposto)
+          p(18, 9, 12, 8, '#ffedd5');
+          p(18, 15, 12, 2, '#fed7aa');
+          if (mood === 'care') {
+            p(22, 15, 4, 1, '#9a3412');
+          } else {
+            p(21, 15, 6, 1, '#7c2d12');
+            p(26, 14, 2, 1, '#7c2d12');
+          }
+          p(17, 11, 14, 3, '#05070d');
+          p(18, 11, 12, 1, '#1e293b');
+
+          // Cabelo branco espetado sem franja
+          p(18, 6, 12, 4, '#e2e8f0');
+          p(15, 5, 3, 3, '#cbd5e1');
+          p(16, 3, 3, 3, '#ffffff');
+          p(19, 2, 3, 5, '#ffffff');
+          p(23, 1, 3, 6, '#ffffff');
+          p(27, 2, 3, 5, '#ffffff');
+          p(30, 4, 3, 3, '#e2e8f0');
+          p(30, 6, 3, 2, '#cbd5e1');
+          return;
+        }
+
+        if (char.arch === 'sukuna') {
+          p(14, 43, 20, 3, 'rgba(0, 0, 0, 0.58)');
+          p(10, 8, 28, 32, 'rgba(225, 29, 72, 0.14)');
+          p(16, 31, 7, 11, '#18090e');
+          p(25, 31, 7, 11, '#18090e');
+          p(17, 32, 2, 9, '#3b0712');
+          p(26, 32, 2, 9, '#3b0712');
+          p(16, 41, 7, 3, '#451a03');
+          p(25, 41, 7, 3, '#451a03');
+
+          p(14, 18, 20, 13, '#f8fafc');
+          p(20, 18, 8, 8, '#fed7aa');
+          p(21, 20, 2, 1, '#18090e');
+          p(25, 20, 2, 1, '#18090e');
+          p(21, 23, 2, 1, '#18090e');
+          p(25, 23, 2, 1, '#18090e');
+          p(15, 28, 18, 3, '#18090e');
+          p(11, 19, 3, 9, '#e2e8f0');
+          p(34, 19, 3, 9, '#e2e8f0');
+
+          p(18, 9, 12, 8, '#fed7aa');
+          p(18, 11, 2, 1, '#18090e');
+          p(28, 11, 2, 1, '#18090e');
+          p(18, 14, 2, 1, '#18090e');
+          p(28, 14, 2, 1, '#18090e');
+          p(22, 9, 1, 2, '#18090e');
+          p(25, 9, 1, 2, '#18090e');
+          p(20, 12, 3, 1, '#e11d48');
+          p(25, 12, 3, 1, '#e11d48');
+          p(21, 15, 6, 1, '#881337');
+          p(26, 14, 2, 1, '#881337');
+
+          p(17, 5, 14, 5, '#f472b6');
+          p(18, 4, 12, 2, '#fbcfe8');
+          p(16, 3, 3, 3, '#f472b6');
+          p(19, 1, 3, 5, '#fbcfe8');
+          p(23, 1, 3, 5, '#f472b6');
+          p(27, 2, 3, 4, '#ec4899');
+          p(16, 7, 2, 3, '#db2777');
+          p(30, 7, 2, 3, '#db2777');
+          return;
+        }
+
+        // Pica-Pau compacto com topete vermelho alto jogado pra trás
+        p(16, 43, 16, 3, 'rgba(0, 0, 0, 0.55)');
+        p(14, 31, 5, 5, '#0f172a');
+        p(12, 35, 4, 3, '#1e293b');
+        p(21, 34, 2, 7, '#f59e0b');
+        p(26, 34, 2, 7, '#f59e0b');
+        p(18, 41, 6, 3, '#d97706');
+        p(25, 41, 6, 3, '#d97706');
+
+        p(19, 22, 10, 12, '#2563eb');
+        p(20, 23, 2, 10, '#3b82f6');
+        p(22, 23, 5, 10, '#f8fafc');
+        p(16, 23, 3, 6, '#1d4ed8');
+        p(29, 23, 3, 6, '#1d4ed8');
+        p(14, 28, 3, 3, '#ffffff');
+        p(31, 28, 3, 3, '#ffffff');
+
+        p(18, 12, 11, 10, '#2563eb');
+        p(22, 15, 7, 6, '#f8fafc');
+        p(29, 15, 9, 2, '#facc15');
+        p(29, 17, 7, 2, '#eab308');
+
+        p(22, 13, 3, 4, '#ffffff');
+        p(26, 13, 3, 4, '#ffffff');
+        p(23, 14, 2, 2, '#16a34a');
+        p(27, 14, 2, 2, '#16a34a');
+
+        p(10, 9, 8, 3, '#dc2626');
+        p(12, 6, 9, 4, '#ef4444');
+        p(15, 3, 8, 4, '#f87171');
+        p(18, 1, 6, 3, '#ef4444');
+        p(20, 7, 7, 5, '#dc2626');
+      }
+
+      function applyTheme(char) {
+        const pal = char.palette || {};
+        document.documentElement.style.setProperty('--theme-primary', pal.primary || '#f59e0b');
+        document.documentElement.style.setProperty('--theme-secondary', pal.secondary || '#0b192c');
+        document.documentElement.style.setProperty('--theme-accent', pal.accent || '#fde68a');
+      }
+
+      function setMood(moodKey) {
+        state.mood = moodKey;
+        const char = cast[state.activeCharId] || cast.gojo;
+        ui.charMood.textContent = (char.moods?.[moodKey] || moodKey).toUpperCase();
+        paintSprite(ui.stageCanvas, state.activeCharId, moodKey);
+      }
+
+      function pickCharacter(charId, moodKey = 'idle') {
+        const char = cast[charId] || cast.gojo;
+        state.activeCharId = char.id;
+        applyTheme(char);
+
+        ui.charHeading.textContent = char.name;
+        ui.charSubmeta.textContent = `${char.role.toUpperCase()} · `;
+        ui.charStory.textContent = char.story;
+        setMood(moodKey);
+
+        document.querySelectorAll('.char-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.char === char.id);
+        });
+
+        pushLog('select_character', { mood: moodKey });
+      }
+
+      function mountCastBar() {
+        ui.charBar.innerHTML = castList
+          .map(
+            (c) => `
+            <button type="button" class="char-pill ${c.id === state.activeCharId ? 'active' : ''}" data-char="${c.id}">
+              ${c.name}
+            </button>
+          `
+          )
+          .join('');
+
+        ui.charBar.querySelectorAll('.char-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pickCharacter(btn.dataset.char, 'idle');
+          });
+        });
+      }
+
+      function enterIsland(island) {
+        if (!island) return;
+        state.activeIslandId = island.id;
+        state.previewId = null;
+
+        ui.shell.classList.remove('preview-mode');
+        ui.shell.classList.add('inside-mode');
+        ui.previewActor.classList.remove('visible');
+        document.querySelectorAll('.island-pin').forEach((n) => n.classList.remove('selected'));
+        ui.enterBtn.disabled = true;
+
+        ui.sheetTitle.textContent = `Destino: ${island.label}`;
+        ui.modal.classList.add('open');
+        ui.modal.setAttribute('aria-hidden', 'false');
+
+        pickCharacter(island.charId || state.activeCharId, 'idle');
+        pushLog('enter_island', { label: island.label });
+      }
+
+      function returnToArchipelago() {
+        ui.modal.classList.remove('open');
+        ui.modal.setAttribute('aria-hidden', 'true');
+        ui.shell.classList.remove('inside-mode');
+        ui.dockCaption.innerHTML = 'Escolha uma <strong>ilha</strong> no arquipélago para pré-visualizar; clique de novo ou aperte <strong>Entrar no Mundo</strong>.';
+        pushLog('return_to_map');
+      }
+
+      function mountIslands() {
+        ui.islandsLayer.innerHTML = islands
+          .map(
+            (isl) => `
+            <button
+              type="button"
+              class="island-pin"
+              style="left: ${isl.x}%; top: ${isl.y}%;"
+              data-island="${isl.id}"
+            >
+              <span class="pin-gem"></span>
+              <span>${isl.label}</span>
+            </button>
+          `
+          )
+          .join('');
+
+        ui.islandsLayer.querySelectorAll('.island-pin').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const isl = islands.find((s) => s.id === btn.dataset.island);
+            if (!isl) return;
+            const same = state.previewId === isl.id;
+
+            if (!same) {
+              state.previewId = isl.id;
+              state.activeCharId = isl.charId || 'gojo';
+              applyTheme(cast[state.activeCharId] || cast.gojo);
+
+              ui.shell.classList.add('preview-mode');
+              document.querySelectorAll('.island-pin').forEach((n) => n.classList.remove('selected'));
+              btn.classList.add('selected');
+
+              paintSprite(ui.previewCanvas, state.activeCharId, 'idle');
+              ui.previewActor.style.left = `${isl.x}%`;
+              ui.previewActor.style.top = `${isl.y}%`;
+              ui.previewActor.classList.add('visible');
+
+              ui.dockCaption.innerHTML = `Prévia: <strong>${isl.label}</strong>. Clique de novo ou aperte <strong>Entrar no Mundo</strong>.`;
+              ui.enterBtn.disabled = false;
+              pushLog('preview_island', { label: isl.label });
+            } else {
+              enterIsland(isl);
+            }
+          });
+        });
+      }
+
+      ui.enterBtn.addEventListener('click', () => {
+        if (!state.previewId) return;
+        const isl = islands.find((s) => s.id === state.previewId);
+        enterIsland(isl);
+      });
+
+      ui.returnBtn.addEventListener('click', returnToArchipelago);
+
+      document.querySelectorAll('.tab-btn').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((t) => t.classList.remove('active'));
+          document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(target).classList.add('active');
+        });
+      });
+
+      function appendLine(speaker, text, kind = 'npc') {
+        const div = document.createElement('div');
+        div.className = `line-item line-${kind}`;
+        div.innerHTML = `<strong>${speaker}:</strong> ${text}`;
+        ui.dialogueLog.appendChild(div);
+        ui.dialogueLog.scrollTop = ui.dialogueLog.scrollHeight;
+      }
+
+      function inferMood(msg) {
+        const low = msg.toLowerCase();
+        const painWords = [
+          'sofrer', 'sofrendo', 'dor', 'triste', 'cansado', 'cansada',
+          'ansiedade', 'medo', 'sozinho', 'sozinha', 'mal', 'desespero',
+          'me matar', 'quero morrer', 'sem saída', 'acabar com tudo'
+        ];
+        if (painWords.some((w) => low.includes(w))) return 'care';
+
+        const goodWords = [
+          'feliz', 'consegui', 'vitória', 'ganhei', 'mandou bem',
+          'da hora', 'top', 'boa', 'alegria', 'comemorar', 'orgulho', 'natal'
+        ];
+        if (goodWords.some((w) => low.includes(w))) return 'idle';
+        return 'taunt';
+      }
+
+      function localFallback(char, msg) {
+        const low = msg.toLowerCase();
+        const painWords = [
+          'sofrer', 'sofrendo', 'dor', 'triste', 'cansado', 'cansada',
+          'ansiedade', 'medo', 'sozinho', 'sozinha', 'mal', 'desespero',
+          'me matar', 'quero morrer', 'sem saída', 'acabar com tudo'
+        ];
+        if (painWords.some((w) => low.includes(w))) {
+          return 'Ei, desacelera um pouco e respira comigo. Quando aperta de verdade, você não precisa carregar isso sozinho agora. Se quiser falar aqui sem pressa, eu tô aqui — e se estiver pesado demais, falar com alguém de confiança ou ligar no 188 (CVV) também ajuda demais.';
+        }
+
+        const goodWords = [
+          'feliz', 'consegui', 'vitória', 'ganhei', 'mandou bem',
+          'da hora', 'top', 'boa', 'alegria', 'comemorar', 'orgulho', 'natal'
+        ];
+        if (goodWords.some((w) => low.includes(w))) {
+          if (char.id === 'gojo') return 'Aí sim! Mandou bem demais — quando o lance encaixa assim, dá gosto. Como você quer curtir essa vitória?';
+          if (char.id === 'sukuna') return 'Hm... um resultado aceitável. Curte o momento, mas não baixa a guarda.';
+          return 'Hehehe! Aí virou festa na ilha! Mas fica esperto que o próximo passo vem cheio de surpresa!';
+        }
+
+        if (char.id === 'gojo') return 'Relaxa, o espaço aqui é amplo. Eu escolho agora ir direto ao ponto — o que tá pegando?';
+        if (char.id === 'sukuna') return 'Fala logo. Eu decido como responder sem rodeios — mostra onde tá a tua vontade.';
+        return 'Opa, quem soltou essa faísca na ilha? Eu escolho o rumo da prosa — solta a ideia!';
+      }
+
+      ui.dialogueForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = ui.dialogueInput.value.trim();
+        if (!text) return;
+
+        const char = cast[state.activeCharId] || cast.gojo;
+        const activeIsl = islands.find((s) => s.id === state.activeIslandId) || islands[0];
+        const nextMood = inferMood(text);
+        setMood(nextMood);
+
+        appendLine('Você', text, 'user');
+        ui.dialogueInput.value = '';
+        chatMemory.push({ role: 'user', text });
+
+        let reply = '';
+        let modeUsed = 'local-fallback';
+
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: text,
+              charId: char.id,
+              charName: char.name,
+              charRole: char.role,
+              worldLabel: activeIsl.label,
+              mood: nextMood,
+              history: chatMemory.slice(-6)
+            })
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data.reply === 'string' && data.reply.trim()) {
+              reply = data.reply.trim();
+              modeUsed = data.source || 'api';
+            }
+          }
+        } catch (_) {}
+
+        if (!reply) {
+          reply = localFallback(char, text);
+        }
+
+        chatMemory.push({ role: 'model', text: reply });
+        appendLine(char.name, reply, 'npc');
+        pushLog('chat_turn', { userText: text, reply, modeUsed });
+      });
+
+      document.querySelectorAll('.deck-node').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const game = btn.dataset.game;
+          const reward = Number(btn.dataset.reward) || 15;
+          const char = cast[state.activeCharId] || cast.gojo;
+          const won = Math.random() >= 0.48;
+
+          if (won) {
+            setMood('idle');
+            state.credits += reward;
+            refreshHud();
+            ui.arenaFeed.innerHTML = `<strong>Vitória em ${game}!</strong> +${reward} créditos.<br /><em>${char.name}:</em> "Boa leitura. Você levou os créditos dessa rodada."`;
+          } else {
+            setMood('taunt');
+            const harsh =
+              char.id === 'sukuna'
+                ? 'Vacilou na hora decisiva. Fraqueza na mesa não ganha crédito.'
+                : char.id === 'gojo'
+                ? 'Errou feio a leitura! Achei que ia dar mais trabalho — zero crédito.'
+                : 'Caiu no truque na hora! Na derrota não tem desconto: zero crédito e muita risada!';
+            ui.arenaFeed.innerHTML = `<strong>Derrota em ${game}.</strong> +0 créditos.<br /><em>${char.name}:</em> "${harsh}"`;
+          }
+
+          pushLog('game_round', { game, won, credits: state.credits });
+        });
+      });
+
+      ui.exportBtn.addEventListener('click', () => {
+        const blob = new Blob(
+          [JSON.stringify({ credits: state.credits, logs: state.logs }, null, 2)],
+          { type: 'application/json' }
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'nox-ai-logs.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      paintCloud();
+      mountIslands();
+      mountCastBar();
+      pickCharacter('gojo', 'idle');
+
+      setInterval(() => {
+        state.tick += 1;
+        paintArchipelago(state.tick);
+      }, 140);
+      paintArchipelago(0);
+    })();
+  </script>
+</body>
+</html>
